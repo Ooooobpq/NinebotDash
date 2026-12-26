@@ -396,6 +396,16 @@ private final class RenderPipeline {
                 ? bmsTel.dischargePowerWatts
                 : nil
 
+            let bmsFresh = curBmsCfg.enabled && bmsConnected
+                && bmsTel.lastUpdatedUptime.map { now - $0 < 5 } == true
+            EnergyMeter.shared.update(
+                dt: dt,
+                powerWatts: bmsFresh ? bmsTel.dischargePowerWatts : nil,
+                volts: bmsTel.packVoltageVolts,
+                speedKmh: ctrlConnected && ctrl.speedAge(at: now).map({ $0 < 2 }) == true ? ctrl.speedKmh : nil,
+                remainingAh: bmsTel.remainingCapacityAh
+            )
+
             var ctrlImuDeltaKmh: Double = 0
             if curCtrlCfg.enabled && curCtrlCfg.useControllerSpeed && ctrlConnected {
                 let rawAge = ctrl.lastSpeedUpdatedUptime.map { max(0, now - $0) } ?? 0

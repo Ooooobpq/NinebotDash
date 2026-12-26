@@ -51,6 +51,7 @@ struct BatterySettingsView: View {
     private var formContent: some View {
         Form {
             liveStatusSection
+            energySection
             smartBMSSection
             xiaohaSection
             voltageSimulationSection
@@ -98,6 +99,33 @@ struct BatterySettingsView: View {
     private func commitPendingDrafts() {
         commitCapacityDraftIfValid()
         commitLanbaoMatchCodeIfChanged()
+    }
+
+    private var energySection: some View {
+        Section {
+            TimelineView(.periodic(from: .now, by: 1)) { _ in
+                let e = EnergyMeter.shared.stats
+                VStack(spacing: 8) {
+                    energyRow("瞬时功率", e.powerWatts.map { String(format: "%.0f W", $0) })
+                    energyRow("本次耗电", String(format: "%.1f Wh（回收 %.1f）", e.usedWh, e.regenWh))
+                    energyRow("里程", String(format: "%.2f km", e.distanceKm))
+                    energyRow("平均能耗", e.whPerKm.map { String(format: "%.1f Wh/km", $0) })
+                    energyRow("预估续航", e.rangeKm.map { String(format: "%.0f km", $0) })
+                }
+                .monospacedDigit()
+            }
+            Button("清零本次统计") { EnergyMeter.shared.reset() }
+        } header: {
+            Text("本次能耗")
+        }
+    }
+
+    private func energyRow(_ title: String, _ value: String?) -> some View {
+        HStack {
+            Text(title)
+            Spacer()
+            Text(value ?? "--").foregroundStyle(.secondary)
+        }
     }
 
     private var liveStatusSection: some View {
